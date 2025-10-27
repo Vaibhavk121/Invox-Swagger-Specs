@@ -1,0 +1,1284 @@
+openapi: 3.0.0
+info:
+  title: Invox Backend API
+  version: 1.0.1
+  description: |
+    This is the official API documentation for the **Invox backend system**.
+    It manages authentication, company data, invoices, quotes, customers, items, and financial records.
+servers:
+  - description: SwaggerHub API Auto Mocking
+    url: https://virtserver.swaggerhub.com/trikonatech/Invox-V1/1.0.1
+  - url: http://localhost:3000
+    description: Local development server
+
+tags:
+  - name: Auth
+    description: User authentication and authorization
+  - name: Company
+    description: Company registration and management
+  - name: Item
+    description: Manage inventory and items
+  - name: Quote
+    description: Handle customer quotes
+  - name: Invoice
+    description: Manage invoices and payments
+  - name: Payment_Record
+    description: Track payments received for invoices
+  - name: Write_off
+    description: Handle write-offs for unpaid invoices
+  - name: Customer
+    description: Manage customer data
+  - name: Expense
+    description: Track business expenses
+
+security:
+  - refreshTokenAuth: []
+
+paths:
+
+  # -------------------
+  # AUTH ROUTES
+  # -------------------
+
+  /auth/register:
+    post:
+      summary: Register a new user
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthInput"
+      responses:
+        "200":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Auth"
+        "400":
+          description: Invalid request or bad input
+
+  /auth/login:
+    post:
+      summary: Login existing user
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: user@example.com
+                password:
+                  type: string
+                  example: securePassword123
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                  refresh_token:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.refresh...
+        "400":
+          description: Invalid request or bad input
+
+  # -------------------
+  # COMPANY ROUTES
+  # -------------------
+
+  /company/{company_id}:
+    get:
+      summary: Get all companies
+      tags: [Company]
+      responses:
+        "200":
+          description: List of companies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Company"
+        "400":
+          description: Invalid request or bad input
+
+    post:
+      summary: Create a new company
+      tags: [Company]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanyInput"
+      responses:
+        "200":
+          description: Company created successfully
+        "400":
+          description: Invalid request or bad input
+    
+    put:
+      summary: Update an existing company
+      tags: [Company]
+      parameters:
+      - in: path
+        name: company_id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanyInput"
+      responses:
+        "200":
+          description: Company updated successfully
+        "400":
+          description: Invalid request or bad input
+
+    delete:
+      summary: Delete a company
+      tags: [Company]
+      parameters:
+        - in: path
+          name: company_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Company deleted successfully
+        "404":
+          description: Company not found
+
+  # -------------------
+  # ITEM ROUTES
+  # -------------------
+
+  /item/{item_id}:
+    get:
+      summary: Get all items
+      tags: [Item]
+      responses:
+        "200":
+          description: List of items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Item"
+        "400":
+          description: Invalid request or bad input
+    post:
+      summary: Create a new item
+      tags: [Item]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemInput"
+      responses:
+        "200":
+          description: Item created successfully
+        "400":
+          description: Invalid request or bad input
+    put:
+      summary: Update an existing item
+      tags: [Item]
+      parameters:
+        - in: path
+          name: item_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemInput"
+      responses:
+        "200":
+          description: Item updated successfully
+        "400":
+          description: Invalid request or bad input
+
+    delete:
+      summary: Delete an item
+      tags: [Item]
+      parameters:
+        - in: path
+          name: item_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Item deleted successfully
+        "404":
+          description: Item not found
+
+  /itemPage:
+    get:
+      summary: Get paginated list of items
+      tags: [Item]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: true
+      responses:
+        "200":
+          description: Paginated list of items
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalItems:
+                    type: integer
+                  totalPages:
+                    type: integer
+                  currentPage:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Item"
+        "400":
+          description: Invalid request or bad parameters
+
+  /filterItem/{text}:
+    get:
+      summary: Search items by text
+      tags: [Item]
+      parameters:
+        - in: path
+          name: text
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Filtered items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Item"
+        "400":
+          description: Invalid search text
+
+  # -------------------
+  # QUOTE ROUTES
+  # -------------------
+
+  /quote/{quote_id}:
+    get:
+      summary: Get all quotes
+      tags: [Quote]
+      responses:
+        "200":
+          description: List of quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quote"
+        "400":
+          description: Invalid request or bad input
+    post:
+      summary: Create a new quote
+      tags: [Quote]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteInput"
+      responses:
+        "200":
+          description: Quote created successfully
+        "400":
+          description: Invalid request or bad input
+    put:
+      summary: Update an existing quote
+      tags: [Quote]
+      parameters:
+        - in: path
+          name: quote_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteInput"
+      responses:
+        "200":
+          description: Quote updated successfully
+        "400":
+          description: Invalid request or bad input
+
+    delete:
+      summary: Delete a quote
+      tags: [Quote]
+      parameters:
+        - in: path
+          name: quote_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Quote deleted successfully
+        "404":
+          description: Quote not found
+
+  /quotePage:
+    get:
+      summary: Get paginated list of quotes
+      tags: [Quote]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: true
+      responses:
+        "200":
+          description: Paginated list of quotes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalItems:
+                    type: integer
+                  totalPages:
+                    type: integer
+                  currentPage:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Quote"
+        "400":
+          description: Invalid request or bad parameters
+
+  /filterQuote/{text}:
+    get:
+      summary: Search quotes by text
+      tags: [Quote]
+      parameters:
+        - in: path
+          name: text
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Filtered quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quote"
+        "400":
+          description: Invalid search text
+
+  # -------------------
+  # INVOICE ROUTES
+  # -------------------
+
+  /invoice/{invoice_id}:
+    get:
+      summary: Get all invoices
+      tags: [Invoice]
+      responses:
+        "200":
+          description: List of invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+        "400":
+          description: Invalid request or bad input
+    post:
+      summary: Create a new invoice
+      tags: [Invoice]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceInput"
+      responses:
+        "200":
+          description: Invoice created successfully
+        "400":
+          description: Invalid request or bad input
+    put:
+      summary: Update an existing invoice
+      tags: [Invoice]
+      parameters:
+        - in: path
+          name: invoice_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceInput"
+      responses:
+        "200":
+          description: Invoice updated successfully
+        "400":
+          description: Invalid request or bad input
+
+    delete:
+      summary: Delete an invoice
+      tags: [Invoice]
+      parameters:
+        - in: path
+          name: invoice_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invoice deleted successfully
+        "404":
+          description: Invoice not found
+
+  /invoicePage:
+    get:
+      summary: Get paginated list of invoices
+      tags: [Invoice]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: true
+      responses:
+        "200":
+          description: Paginated list of invoices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalItems:
+                    type: integer
+                  totalPages:
+                    type: integer
+                  currentPage:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Invoice"
+        "400":
+          description: Invalid request or bad parameters
+
+  /filterInvoice/{text}:
+    get:
+      summary: Search invoices by text
+      tags: [Invoice]
+      parameters:
+        - in: path
+          name: text
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Filtered invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+        "400":
+          description: Invalid search text
+
+  # -------------------
+  # PAYMENT ROUTES
+  # -------------------
+
+  /payment/{payment_id}:
+    get:
+      summary: Get all payment records
+      tags: [Payment_Record]
+      responses:
+        "200":
+          description: List of payment records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment_Record"
+        "400":
+          description: Invalid request or bad input
+    post:
+      summary: Record a payment
+      tags: [Payment_Record]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Payment_RecordInput"
+      responses:
+        "200":
+          description: Payment recorded successfully
+        "400":
+          description: Invalid request or bad input
+    put:
+      summary: Update a payment record
+      tags: [Payment_Record]
+      parameters:
+        - in: path
+          name: payment_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Payment_RecordInput"
+      responses:
+        "200":
+          description: Payment updated successfully
+        "400":
+          description: Invalid request or bad input
+
+    delete:
+      summary: Delete a payment record
+      tags: [Payment_Record]
+      parameters:
+        - in: path
+          name: payment_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment deleted successfully
+        "404":
+          description: Payment not found
+
+  /paymentPage:
+    get:
+      summary: Get paginated list of payments
+      tags: [Payment_Record]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: true
+      responses:
+        "200":
+          description: Paginated list of payments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalItems:
+                    type: integer
+                  totalPages:
+                    type: integer
+                  currentPage:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Payment_Record"
+        "400":
+          description: Invalid request or bad parameters
+
+  /filterPayment/{text}:
+    get:
+      summary: Search payments by text
+      tags: [Payment_Record]
+      parameters:
+        - in: path
+          name: text
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Filtered payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment_Record"
+        "400":
+          description: Invalid search text
+
+  # -------------------
+  # WRITE-OFF ROUTES
+  # -------------------
+
+  /writeoff/{write_off_id}:
+    get:
+      summary: Get all write-offs
+      tags: [Write_off]
+      responses:
+        "200":
+          description: List of write-offs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Write_off"
+        "400":
+          description: Invalid request or bad input
+    post:
+      summary: Record a write-off
+      tags: [Write_off]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Write_offInput"
+      responses:
+        "200":
+          description: Write-off recorded successfully
+        "400":
+          description: Invalid request or bad input
+    put:
+      summary: Update a write-off record
+      tags: [Write_off]
+      parameters:
+        - in: path
+          name: write_off_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Write_offInput"
+      responses:
+        "200":
+          description: Write-off updated successfully
+        "400":
+          description: Invalid request or bad input
+
+    delete:
+      summary: Delete a write-off record
+      tags: [Write_off]
+      parameters:
+        - in: path
+          name: write_off_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Write-off deleted successfully
+        "404":
+          description: Write-off not found
+
+
+  # -------------------
+  # CUSTOMER ROUTES
+  # -------------------
+
+  /customer/{customer_id}:
+    get:
+      summary: Get all customers
+      tags: [Customer]
+      responses:
+        "200":
+          description: List of customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+        "400":
+          description: Invalid request or bad input
+    post:
+      summary: Create a new customer
+      tags: [Customer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "200":
+          description: Customer created successfully
+        "400":
+          description: Invalid request or bad input
+    put:
+      summary: Update customer details
+      tags: [Customer]
+      parameters:
+        - in: path
+          name: customer_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "200":
+          description: Customer updated successfully
+        "400":
+          description: Invalid request or bad input
+
+    delete:
+      summary: Delete a customer
+      tags: [Customer]
+      parameters:
+        - in: path
+          name: customer_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Customer deleted successfully
+        "404":
+          description: Customer not found
+
+  /customerPage:
+    get:
+      summary: Get paginated list of customers
+      tags: [Customer]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: true
+      responses:
+        "200":
+          description: Paginated list of customers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalItems:
+                    type: integer
+                  totalPages:
+                    type: integer
+                  currentPage:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Customer"
+        "400":
+          description: Invalid request or bad parameters
+
+  /filterCustomer/{text}:
+    get:
+      summary: Search customers by text
+      tags: [Customer]
+      parameters:
+        - in: path
+          name: text
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Filtered customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+        "400":
+          description: Invalid search text
+
+  # -------------------
+  # EXPENSE ROUTES
+  # -------------------
+
+  /expense/{expense_id}:
+    get:
+      summary: Get all expenses
+      tags: [Expense]
+      responses:
+        "200":
+          description: List of expenses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+        "400":
+          description: Invalid request or bad input
+    post:
+      summary: Create a new expense
+      tags: [Expense]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "200":
+          description: Expense created successfully
+        "400":
+          description: Invalid request or bad input
+    put:
+      summary: Update an expense record
+      tags: [Expense]
+      parameters:
+        - in: path
+          name: expense_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "200":
+          description: Expense updated successfully
+        "400":
+          description: Invalid request or bad input
+
+    delete:
+      summary: Delete an expense record
+      tags: [Expense]
+      parameters:
+        - in: path
+          name: expense_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Expense deleted successfully
+        "404":
+          description: Expense not found
+
+  /expensePage:
+    get:
+      summary: Get paginated list of expenses
+      tags: [Expense]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: true
+      responses:
+        "200":
+          description: Paginated list of expenses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalItems:
+                    type: integer
+                  totalPages:
+                    type: integer
+                  currentPage:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Expense"
+        "400":
+          description: Invalid request or bad parameters
+
+  /filterExpense/{text}:
+    get:
+      summary: Search expenses by text
+      tags: [Expense]
+      parameters:
+        - in: path
+          name: text
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Filtered expenses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+        "400":
+          description: Invalid search text
+
+# -------------------
+# COMPONENTS
+# -------------------
+
+components:
+  securitySchemes:
+    refreshTokenAuth:
+      type: apiKey
+      in: header
+      name: refresh_token
+
+  schemas:
+    Auth:
+      type: object
+      properties:
+        auth_id:
+          type: string
+        email:
+          type: string
+          example: user@example.com
+        password:
+          type: string
+          example: securePassword123
+        role:
+          type: string
+          example: USER
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AuthInput:
+      type: object
+      required: [email, password, role]
+      properties:
+        email:
+          type: string
+          example: user@example.com
+        password:
+          type: string
+          example: securePassword123
+        role:
+          type: string
+          example: USER
+
+    Company:
+      type: object
+      properties:
+        company_id:
+          type: string
+        name:
+          type: string
+          example: Invox Pvt Ltd
+        email:
+          type: string
+          example: contact@invox.com
+        password:
+          type: string
+          example: strongPass123
+        address:
+          type: string
+          example: 123 Corporate Avenue, Mumbai
+        mobile_number:
+          type: string
+          example: "9876543210"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CompanyInput:
+      type: object
+      required: [name, email, password, address, mobile_number]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        address:
+          type: string
+        mobile_number:
+          type: string
+
+    Item:
+      type: object
+      properties:
+        item_id:
+          type: string
+        item_name:
+          type: string
+        item_price:
+          type: number
+        item_quantity:
+          type: integer
+        item_description:
+          type: string
+        gst:
+          type: number
+        company_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ItemInput:
+      type: object
+      required: [item_name, item_price, item_quantity, gst, company_id]
+      properties:
+        item_name:
+          type: string
+        item_price:
+          type: number
+        item_quantity:
+          type: integer
+        item_description:
+          type: string
+        gst:
+          type: number
+        company_id:
+          type: string
+
+    Quote:
+      type: object
+      properties:
+        quote_id:
+          type: string
+        quote_number:
+          type: string
+        quote_item:
+          type: string
+        total_amount:
+          type: number
+
+    QuoteInput:
+      type: object
+      required: [quote_number, quote_item, total_amount]
+      properties:
+        quote_number:
+          type: string
+        quote_item:
+          type: string
+        total_amount:
+          type: number
+
+    Invoice:
+      type: object
+      properties:
+        invoice_id:
+          type: string
+        invoice_number:
+          type: string
+        invoice_item:
+          type: string
+        payment_method:
+          type: string
+        total_amount:
+          type: number
+
+    InvoiceInput:
+      type: object
+      required: [invoice_number, invoice_item, payment_method, total_amount]
+      properties:
+        invoice_number:
+          type: string
+        invoice_item:
+          type: string
+        payment_method:
+          type: string
+        total_amount:
+          type: number
+
+    Payment_Record:
+      type: object
+      properties:
+        payment_id:
+          type: string
+        invoice_id:
+          type: string
+        amount:
+          type: number
+        paid_at:
+          type: string
+          format: date-time
+
+    Payment_RecordInput:
+      type: object
+      required: [invoice_id, amount]
+      properties:
+        invoice_id:
+          type: string
+        amount:
+          type: number
+
+    Write_off:
+      type: object
+      properties:
+        write_off_id:
+          type: string
+        invoice_id:
+          type: string
+        amount:
+          type: number
+        reason:
+          type: string
+
+    Write_offInput:
+      type: object
+      required: [invoice_id, amount, reason]
+      properties:
+        invoice_id:
+          type: string
+        amount:
+          type: number
+        reason:
+          type: string
+
+    Customer:
+      type: object
+      properties:
+        customer_id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        mobile_number:
+          type: string
+        customer_gst:
+          type: string
+
+    CustomerInput:
+      type: object
+      required: [name, email, address, mobile_number, customer_gst]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        mobile_number:
+          type: string
+        customer_gst:
+          type: string
+
+    Expense:
+      type: object
+      properties:
+        expense_id:
+          type: string
+        expense_name:
+          type: string
+        amount:
+          type: number
+        expense_date:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+
+    ExpenseInput:
+      type: object
+      required: [expense_name, amount, expense_date]
+      properties:
+        expense_name:
+          type: string
+        amount:
+          type: number
+        expense_date:
+          type: string
+          format: date
