@@ -30,6 +30,8 @@ tags:
     description: Manage customer data
   - name: Expense
     description: Track business expenses
+  - name: Settings
+    description: Company settings and configuration
 
 security:
   - refreshTokenAuth: []
@@ -999,6 +1001,94 @@ paths:
         "400":
           description: Invalid search text
 
+  # -------------------
+  # SETTINGS ROUTES
+  # -------------------
+
+  /settings/company:
+    get:
+      summary: Get company settings list
+      tags: [Settings]
+      responses:
+        "200":
+          description: List of company settings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CompanySettings"
+        "400":
+          description: Invalid request or bad input
+    post:
+      summary: Create or update company settings
+      tags: [Settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanySettingsInput"
+      responses:
+        "200":
+          description: Company settings created/updated successfully
+        "400":
+          description: Invalid request or bad input
+
+  /settings/company/{company_id}:
+    get:
+      summary: Get settings for a specific company
+      tags: [Settings]
+      parameters:
+        - in: path
+          name: company_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Company settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanySettings"
+        "404":
+          description: Settings not found for company
+    put:
+      summary: Update settings for a specific company
+      tags: [Settings]
+      parameters:
+        - in: path
+          name: company_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanySettingsInput"
+      responses:
+        "200":
+          description: Company settings updated successfully
+        "400":
+          description: Invalid request or bad input
+    delete:
+      summary: Delete settings for a specific company
+      tags: [Settings]
+      parameters:
+        - in: path
+          name: company_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Company settings deleted successfully
+        "404":
+          description: Settings not found
+
 # -------------------
 # COMPONENTS
 # -------------------
@@ -1282,3 +1372,41 @@ components:
         expense_date:
           type: string
           format: date
+    CompanySettings:
+      type: object
+      properties:
+        company_id:
+          type: string
+        company_name:
+          type: string
+        company_address:
+          type: string
+        company_gst:
+          type: string
+        account_details:
+          $ref: "#/components/schemas/AccountDetails"
+
+    CompanySettingsInput:
+      type: object
+      required: [company_id, company_name, company_address]
+      properties:
+        company_id:
+          type: string
+        company_name:
+          type: string
+        company_address:
+          type: string
+        company_gst:
+          type: string
+        account_details:
+          $ref: "#/components/schemas/AccountDetails"
+
+    AccountDetails:
+      type: object
+      properties:
+        ifsc_code:
+          type: string
+        bank_name:
+          type: string
+        branch_address:
+          type: string
